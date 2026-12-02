@@ -3,9 +3,9 @@ import MerchandisePage from "./components/MerchandisePage";
 
 
 export const metadata: Metadata = {
-  title: "ALSA LC UNSRAT - Merchandise",
+  title: "ALSA LC UNSRAT - E-Catalogue Merch",
   description:
-    "Merchandise page of ALSA LC UNSRAT official website. Explore and purchase official ALSA LC UNSRAT merchandise.",
+    "Explore the official ALSA LC UNSRAT merchandise collection and order through WhatsApp.",
 };
 
 export default function Merchandise(){
