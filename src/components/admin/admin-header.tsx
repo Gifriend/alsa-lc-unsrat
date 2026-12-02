@@ -1,15 +1,19 @@
 "use client";
 
-import { Menu, LogOut, User, ShieldCheck } from "lucide-react";
+import { Menu, LogOut, ShieldCheck, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface AdminHeaderProps {
   onMenuClick: () => void;
+  onSidebarToggle: () => void;
+  isSidebarCollapsed: boolean;
   currentPageTitle?: string;
 }
 
 export default function AdminHeader({
   onMenuClick,
+  onSidebarToggle,
+  isSidebarCollapsed,
   currentPageTitle,
 }: AdminHeaderProps) {
   const router = useRouter();
@@ -28,6 +32,14 @@ export default function AdminHeader({
     <header className="bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-xs sticky top-0 z-30">
       <div className="flex items-center justify-between px-4 sm:px-8 py-3.5">
         <div className="flex items-center gap-3">
+          <button
+            onClick={onSidebarToggle}
+            className="hidden md:inline-flex p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isSidebarCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+          </button>
           <button
             onClick={onMenuClick}
             className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"

@@ -15,11 +15,13 @@ import {
   UserCheck,
   ExternalLink,
   LayoutDashboard,
+  Database,
 } from "lucide-react";
 
 export type PageType =
   | "history"
   | "bod"
+  | "datacenter"
   | "proker"
   | "resources"
   | "publications"
@@ -32,6 +34,7 @@ interface AdminSidebarProps {
   currentPage: PageType;
   onPageChange: (page: PageType) => void;
   isOpen: boolean;
+  isCollapsed: boolean;
   onClose: () => void;
 }
 
@@ -39,6 +42,7 @@ export default function AdminSidebar({
   currentPage,
   onPageChange,
   isOpen,
+  isCollapsed,
   onClose,
 }: AdminSidebarProps) {
   const menuItems: Array<{
@@ -49,6 +53,7 @@ export default function AdminSidebar({
   }> = [
     { label: "History & Timeline", page: "history", icon: History, category: "Content & Heritage" },
     { label: "Board & Kepengurusan", page: "bod", icon: Shield, category: "Content & Heritage" },
+    { label: "Data Center Content", page: "datacenter", icon: Database, category: "Content & Heritage" },
     { label: "Work Programs (Proker)", page: "proker", icon: Briefcase, category: "Activities & Media" },
     { label: "Legal Resources (GBHK/SOP)", page: "resources", icon: FileText, category: "Activities & Media" },
     { label: "Publications & Articles", page: "publications", icon: BookOpen, category: "Activities & Media" },
@@ -77,17 +82,17 @@ export default function AdminSidebar({
       <aside
         className={`
         fixed left-0 top-0 z-40
-        h-screen w-64 md:w-72
+        h-screen w-64 ${isCollapsed ? "md:w-20" : "md:w-72"}
         bg-gradient-to-b from-[#0a1b33] via-[#0d223f] to-[#0a182d] text-white shadow-2xl border-r border-white/10
         flex flex-col justify-between
-        transform transition-transform duration-300 ease-in-out
+        transform transition-all duration-300 ease-in-out
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}
       >
         {/* Top Header & Brand */}
         <div>
-          <div className="p-6 border-b border-white/10 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-3 group">
+          <div className={`p-6 ${isCollapsed ? "md:p-3 md:justify-center" : ""} border-b border-white/10 flex items-center ${isCollapsed ? "md:justify-center" : "justify-between"}`}>
+            <Link href="/" title="ALSA LC UNSRAT" className={`flex items-center gap-3 group ${isCollapsed ? "md:justify-center" : ""}`}>
               <div className="relative w-9 h-9 shrink-0 transition-transform group-hover:scale-105">
                 <Image
                   src="/ALSA-logo-putih.png"
@@ -96,7 +101,7 @@ export default function AdminSidebar({
                   className="object-contain"
                 />
               </div>
-              <div>
+              <div className={isCollapsed ? "md:hidden" : ""}>
                 <h2 className="font-serif text-base font-bold text-white tracking-wide leading-tight">
                   ALSA LC UNSRAT
                 </h2>
@@ -116,8 +121,8 @@ export default function AdminSidebar({
           </div>
 
           {/* Navigation Links */}
-          <nav className="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-170px)]">
-            <div className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-blue-300/60">
+          <nav className={`p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-170px)] ${isCollapsed ? "md:px-2" : ""}`}>
+            <div className={`px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-blue-300/60 ${isCollapsed ? "md:hidden" : ""}`}>
               Navigation Menu
             </div>
 
@@ -129,7 +134,8 @@ export default function AdminSidebar({
                 <button
                   key={item.page}
                   onClick={() => handleClick(item.page)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-left ${
+                  title={item.label}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-left ${isCollapsed ? "md:justify-center md:px-2" : ""} ${
                     isActive
                       ? "bg-[#163967] text-white shadow-md border-l-4 border-blue-400 pl-3 font-bold"
                       : "text-blue-100/75 hover:bg-white/8 hover:text-white"
@@ -141,7 +147,7 @@ export default function AdminSidebar({
                       isActive ? "text-blue-300" : "text-blue-200/60"
                     }`}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className={`truncate ${isCollapsed ? "md:hidden" : ""}`}>{item.label}</span>
                 </button>
               );
             })}
@@ -149,19 +155,20 @@ export default function AdminSidebar({
         </div>
 
         {/* Bottom Sidebar Footer */}
-        <div className="p-4 border-t border-white/10 bg-[#071324]/80">
+        <div className={`p-4 border-t border-white/10 bg-[#071324]/80 ${isCollapsed ? "md:px-2" : ""}`}>
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-blue-200 hover:text-white text-xs font-semibold transition-all group"
+            title="View Live Website"
+            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-blue-200 hover:text-white text-xs font-semibold transition-all group ${isCollapsed ? "md:justify-center md:px-2" : ""}`}
           >
             <div className="flex items-center gap-2">
               <LayoutDashboard size={15} />
-              <span>View Live Website</span>
+              <span className={isCollapsed ? "md:hidden" : ""}>View Live Website</span>
             </div>
             <ExternalLink
               size={13}
-              className="text-blue-300/60 group-hover:translate-x-0.5 transition-transform"
+              className={`text-blue-300/60 group-hover:translate-x-0.5 transition-transform ${isCollapsed ? "md:hidden" : ""}`}
             />
           </Link>
         </div>

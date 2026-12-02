@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Trash2, Edit2, Upload, X, Shield, Plus, Save, User, Calendar } from "lucide-react";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEFAULT_BOD_PAGE_CONTENT, type BODAffair } from "@/lib/bod-content";
 
 interface BODMember {
   id: string;
@@ -13,6 +14,7 @@ interface BODMember {
   image?: string;
   level: number;
   order: number;
+  division?: string;
 }
 
 const LEVEL_OPTIONS = [
@@ -26,6 +28,9 @@ const LEVEL_OPTIONS = [
 export default function BODManagement() {
   const [members, setMembers] = useState<BODMember[]>([]);
   const [term, setTerm] = useState("2025-2026");
+  const [affairs, setAffairs] = useState<BODAffair[]>(
+    DEFAULT_BOD_PAGE_CONTENT.affairs,
+  );
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,10 +40,23 @@ export default function BODManagement() {
     image: "",
     level: 1,
     order: 0,
+    division: "",
   });
 
   useEffect(() => {
     fetchBOD();
+    const fetchAffairs = async () => {
+      try {
+        const response = await fetch("/api/bod-content");
+        if (response.ok) {
+          const data = await response.json();
+          setAffairs(data.affairs || DEFAULT_BOD_PAGE_CONTENT.affairs);
+        }
+      } catch (error) {
+        console.error("Failed to fetch affairs:", error);
+      }
+    };
+    void fetchAffairs();
   }, []);
 
   const fetchBOD = async () => {
@@ -102,7 +120,7 @@ export default function BODManagement() {
 
       if (response.ok) {
         await fetchBOD();
-        setFormData({ name: "", position: "", image: "", level: 1, order: 0 });
+        setFormData({ name: "", position: "", image: "", level: 1, order: 0, division: "" });
         setShowForm(false);
         setEditingId(null);
       }
@@ -140,6 +158,7 @@ export default function BODManagement() {
       image: member.image || "",
       level: member.level || 1,
       order: member.order || 0,
+      division: member.division || "",
     });
     setEditingId(member.id);
     setShowForm(true);
@@ -178,7 +197,7 @@ export default function BODManagement() {
           onClick={() => {
             setShowForm(!showForm);
             setEditingId(null);
-            setFormData({ name: "", position: "", image: "", level: 1, order: 0 });
+            setFormData({ name: "", position: "", image: "", level: 1, order: 0, division: "" });
           }}
           className="inline-flex items-center gap-2 bg-[#163967] hover:bg-[#112d52] text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
         >
@@ -309,7 +328,7 @@ export default function BODManagement() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                   Level Hierarchy <span className="text-red-500">*</span>
@@ -338,6 +357,24 @@ export default function BODManagement() {
                   onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) })}
                   className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs sm:text-sm text-gray-900 shadow-xs focus:outline-none focus:border-[#163967] focus:ring-2 focus:ring-[#163967]/15 transition-all"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Affairs / Division
+                </label>
+                <select
+                  value={formData.division}
+                  onChange={(e) => setFormData({ ...formData, division: e.target.value })}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs sm:text-sm text-gray-900 shadow-xs focus:outline-none focus:border-[#163967] focus:ring-2 focus:ring-[#163967]/15 transition-all"
+                >
+                  <option value="">Belum ditentukan</option>
+                  {affairs.map((affair) => (
+                    <option key={affair.id} value={affair.id}>
+                      {affair.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -416,6 +453,7 @@ export default function BODManagement() {
                   <th className="px-6 py-3.5">Name</th>
                   <th className="px-6 py-3.5">Position</th>
                   <th className="px-6 py-3.5">Level</th>
+                  <th className="px-6 py-3.5">Affairs</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -444,6 +482,9 @@ export default function BODManagement() {
                       <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#163967] text-[11px] font-bold">
                         Level {member.level}
                       </span>
+                    </td>
+                    <td className="px-6 py-3.5 text-gray-600">
+                      {affairs.find((affair) => affair.id === member.division)?.name || "—"}
                     </td>
                     <td className="px-6 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1">
