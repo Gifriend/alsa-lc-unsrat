@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The application reads and writes Firestore through its server API
+    // using Firebase Admin SDK. No browser client needs direct access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

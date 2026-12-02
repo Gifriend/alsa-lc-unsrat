@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // The application currently stores uploaded documents in Supabase and
+    // does not access Firebase Storage directly from the browser.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
