@@ -147,6 +147,16 @@
     @apply pt-24 pb-16 md:pt-32 md:pb-24;
   }
 
+  .hero-blue-gradient {
+    background: linear-gradient(
+      180deg,
+      #0e2544 0%,
+      #163967 58%,
+      #1d4880 84%,
+      #f8faff 100%
+    );
+  }
+
   .btn-primary {
     @apply bg-accent hover:bg-accent-light text-white font-bold py-3 px-6 rounded transition-colors;
   }

@@ -10,22 +10,20 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/ALSA-logo-merah.png",
+        url: "/alsa-logo-merah.png",
+        type: "image/png",
         media: "(prefers-color-scheme: light)",
       },
       {
         url: "/ALSA-logo-putih.png",
+        type: "image/png",
         media: "(prefers-color-scheme: dark)",
       },
     ],
     apple: [
       {
-        url: "/ALSA-logo-merah.png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/ALSA-logo-putih.png",
-        media: "(prefers-color-scheme: dark)",
+        url: "/alsa-logo-merah.png",
+        type: "image/png",
       },
     ],
   },
