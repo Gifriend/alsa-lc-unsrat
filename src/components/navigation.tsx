@@ -38,8 +38,14 @@ export default function Navigation() {
     { href: "/bod", label: "Board" },
     { href: "/proker", label: "Programs" },
     { href: "/publications", label: "Publications" },
-    { href: "/merchandise", label: "Merchandise" },
-    { href: "/resources", label: "Resources" },
+    { href: "/e-catalogue-merch", label: "E-Catalogue Merch" },
+    {
+      label: "Resources",
+      children: [
+        { href: "/datacenter", label: "Datacenter" },
+        { href: "/resources", label: "Resources" },
+      ],
+    },
     { href: "#contact", label: "Contact" },
   ];
 

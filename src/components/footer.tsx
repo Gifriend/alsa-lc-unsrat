@@ -174,14 +174,6 @@ export default function Footer() {
               </a>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10">
-              <Link
-                href="/auth/login"
-                className="text-xs text-blue-300/70 hover:text-white transition-colors"
-              >
-                Admin Portal &rarr;
-              </Link>
-            </div>
           </div>
         </div>
 
