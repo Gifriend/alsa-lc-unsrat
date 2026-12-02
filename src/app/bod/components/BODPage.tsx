@@ -6,6 +6,10 @@ import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { Users, Award, Shield, Layers, History, User } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DEFAULT_BOD_PAGE_CONTENT,
+  type BODPageContent,
+} from "@/lib/bod-content";
 
 interface BODMember {
   id: string;
@@ -20,6 +24,9 @@ interface BODMember {
 export default function BODPage() {
   const [members, setMembers] = useState<BODMember[]>([]);
   const [term, setTerm] = useState("2025-2026");
+  const [pageContent, setPageContent] = useState<BODPageContent>(
+    DEFAULT_BOD_PAGE_CONTENT,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"all" | "bod" | "affairs" | "history">("all");
 
@@ -40,133 +47,24 @@ export default function BODPage() {
     };
 
     fetchBOD();
+
+    const fetchPageContent = async () => {
+      try {
+        const response = await fetch("/api/bod-content");
+        if (response.ok) {
+          setPageContent((await response.json()) as BODPageContent);
+        }
+      } catch (error) {
+        console.error("Failed to fetch BOD page content:", error);
+      }
+    };
+
+    fetchPageContent();
   }, []);
 
-  // Standard Affairs structure for ALSA LC Unsrat as specified in requirements
-  const affairsList = [
-    {
-      id: "internal",
-      name: "Internal Affairs",
-      desc: "Managing internal cohesion, member development, and organizational harmony.",
-    },
-    {
-      id: "external",
-      name: "External Affairs",
-      desc: "Fostering institutional partnerships, alumni network, and public relations.",
-    },
-    {
-      id: "finance",
-      name: "Finance Affairs",
-      desc: "Directing treasury, budgeting, fundraising, and merchandise ventures.",
-    },
-    {
-      id: "aat",
-      name: "Academic & Activities Training",
-      desc: "Organizing legal workshops, moot court simulations, and scholastic research.",
-    },
-    {
-      id: "ict",
-      name: "Information & Communication Technology",
-      desc: "Managing digital platforms, creative branding, website, and technical systems.",
-    },
-  ];
-
-  // Active 2025/2026 default BOD structure with Nathania as incumbent Director
-  const defaultBODMembers: BODMember[] = [
-    {
-      id: "dir-1",
-      name: "Nathania E. Kembuan",
-      position: "Director",
-      image: "/director_nathania_clean.png",
-      level: 1,
-      order: 1,
-    },
-    {
-      id: "secgen-1",
-      name: "Secretary General",
-      position: "Secretary General",
-      level: 2,
-      order: 1,
-    },
-    {
-      id: "treasurer-1",
-      name: "Treasurer",
-      position: "Treasurer",
-      level: 2,
-      order: 2,
-    },
-    {
-      id: "vd-internal",
-      name: "Vice Director of Internal",
-      position: "Vice Director of Internal Affairs",
-      division: "internal",
-      level: 3,
-      order: 1,
-    },
-    {
-      id: "vd-external",
-      name: "Vice Director of External",
-      position: "Vice Director of External Affairs",
-      division: "external",
-      level: 3,
-      order: 2,
-    },
-    {
-      id: "vd-finance",
-      name: "Vice Director of Finance",
-      position: "Vice Director of Finance",
-      division: "finance",
-      level: 3,
-      order: 3,
-    },
-    {
-      id: "vd-aat",
-      name: "Vice Director of AAT",
-      position: "Vice Director of Academic & Activities Training",
-      division: "aat",
-      level: 3,
-      order: 4,
-    },
-    {
-      id: "vd-ict",
-      name: "Vice Director of ICT",
-      position: "Vice Director of ICT",
-      division: "ict",
-      level: 3,
-      order: 5,
-    },
-  ];
-
-  // Leadership History sample records
-  const leadershipHistory = [
-    {
-      term: "2025 - 2026",
-      director: "Nathania E. Kembuan",
-      theme: "Catalyst of Collaboration & Legal Excellence",
-      isIncumbent: true,
-    },
-    {
-      term: "2024 - 2025",
-      director: "Previous Director",
-      theme: "Strengthening Foundation & Regional Engagement",
-      isIncumbent: false,
-    },
-    {
-      term: "2023 - 2024",
-      director: "Previous Director",
-      theme: "Digital Resilience & Academic Leadership",
-      isIncumbent: false,
-    },
-    {
-      term: "2022 - 2023",
-      director: "Previous Director",
-      theme: "Institutional Evolution & Excellence",
-      isIncumbent: false,
-    },
-  ];
-
-  // Use members from DB or fallback to default structure
-  const activeMembers = members.length > 0 ? members : defaultBODMembers;
+  const affairsList = pageContent.affairs;
+  const leadershipHistory = pageContent.leadershipHistory;
+  const activeMembers = members;
 
   // Group members by level
   const groupedMembers = activeMembers.reduce(
@@ -194,7 +92,7 @@ export default function BODPage() {
       <Navigation />
 
       {/* Hero Header Banner */}
-      <section className="relative pt-32 pb-20 bg-gradient-to-b from-[#0e2544] via-[#163967] to-[#1d4880] text-white overflow-hidden">
+      <section className="hero-blue-gradient relative pt-32 pb-20 text-white overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-400/15 via-transparent to-transparent pointer-events-none" />
         <div className="container-custom relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-blue-200 text-xs font-semibold uppercase tracking-wider mb-4 border border-white/15">
@@ -389,50 +287,74 @@ export default function BODPage() {
           <div className="mb-16">
             <div className="text-center mb-10">
               <span className="text-xs uppercase font-bold tracking-widest text-blue-600 block mb-1">
-                Departmental Focus
+                {pageContent.departmentalEyebrow}
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#163967]">
-                Bagan Kepengurusan Per Affairs
+                {pageContent.departmentalTitle}
               </h2>
               <p className="text-gray-500 text-xs sm:text-sm mt-1">
-                Lima pilar operasional pengurus ALSA LC UNSRAT.
+                {pageContent.departmentalDescription}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {affairsList.map((affair) => (
-                <div
-                  key={affair.id}
-                  className="bg-white rounded-2xl p-6 border border-blue-50 shadow-[0_4px_25px_rgba(22,57,103,0.04)] hover:shadow-lg transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#163967] flex items-center justify-center font-bold text-xs mb-3">
-                      {affair.id.toUpperCase()}
-                    </div>
-                    <h3 className="font-serif text-lg font-bold text-[#163967] mb-2">
-                      {affair.name}
-                    </h3>
-                    <p className="text-gray-600 text-xs sm:text-sm leading-relaxed mb-4">
-                      {affair.desc}
-                    </p>
-                  </div>
+              {affairsList.map((affair, index) => {
+                const assignedOfficers = members.filter(
+                  (member) => member.division === affair.id,
+                );
 
-                  {/* Officer Placeholders */}
-                  <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-slate-100 border border-gray-200 flex items-center justify-center text-gray-400">
-                      <User size={18} />
-                    </div>
+                return (
+                  <div
+                    key={affair.id}
+                    className="bg-white rounded-2xl p-6 border border-blue-50 shadow-[0_4px_25px_rgba(22,57,103,0.04)] hover:shadow-lg transition-all flex flex-col justify-between"
+                  >
                     <div>
-                      <p className="text-xs font-bold text-gray-800">
-                        Officer / Manager
+                      <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#163967] flex items-center justify-center font-bold text-xs mb-3">
+                        {String(index + 1).padStart(2, "0")}
+                      </div>
+                      <h3 className="font-serif text-lg font-bold text-[#163967] mb-2">
+                        {affair.name}
+                      </h3>
+                      <p className="text-gray-600 text-xs sm:text-sm leading-relaxed mb-4">
+                        {affair.desc}
                       </p>
-                      <p className="text-[11px] text-gray-400">
-                        Photo & bio configured via Admin
-                      </p>
+                    </div>
+
+                    <div className="space-y-3 border-t border-gray-100 pt-4">
+                      {assignedOfficers.length > 0 ? (
+                        assignedOfficers.map((officer) => (
+                          <div key={officer.id} className="flex items-center gap-3">
+                            <div className="relative w-10 h-10 rounded-full bg-slate-100 border border-gray-200 flex items-center justify-center text-gray-400 shrink-0 overflow-hidden">
+                              {officer.image ? (
+                                <Image
+                                  src={officer.image}
+                                  alt={officer.name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <User size={18} />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-gray-800">
+                                {officer.name}
+                              </p>
+                              <p className="text-[11px] text-gray-400">
+                                {officer.position}
+                              </p>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-xs text-gray-400">
+                          Pengurus affairs ini belum ditautkan.
+                        </p>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -442,22 +364,22 @@ export default function BODPage() {
           <div>
             <div className="text-center mb-10">
               <span className="text-xs uppercase font-bold tracking-widest text-blue-600 block mb-1">
-                Legacy of Directors
+                {pageContent.historyEyebrow}
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#163967]">
-                Leadership History
+                {pageContent.historyTitle}
               </h2>
             </div>
 
             <div className="max-w-3xl mx-auto space-y-4">
               {leadershipHistory.map((item, index) => (
                 <div
-                  key={item.term}
+                  key={`${item.term}-${item.director}-${index}`}
                   className="bg-white rounded-2xl p-5 sm:p-6 border border-blue-50 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-md transition-shadow"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-[#163967] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                      0{index + 1}
+                      {String(index + 1).padStart(2, "0")}
                     </div>
                     <div>
                       <span className="text-xs font-bold text-blue-600 block mb-0.5">
@@ -483,6 +405,11 @@ export default function BODPage() {
                   )}
                 </div>
               ))}
+              {leadershipHistory.length === 0 && (
+                <p className="rounded-2xl border border-dashed border-blue-200 bg-white p-8 text-center text-sm text-gray-500">
+                  Riwayat kepengurusan akan ditampilkan di sini.
+                </p>
+              )}
             </div>
           </div>
         )}
