@@ -1,16 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
-import { cookies } from "next/headers"
+import { hasValidAdminSession } from "@/lib/admin-session"
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
-
-async function checkAuth() {
-  const cookieStore = await cookies()
-  const authToken = cookieStore.get("admin_auth")
-  return authToken?.value === "true"
-}
 
 export async function GET() {
   try {
@@ -28,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const isAuthenticated = await checkAuth()
+  const isAuthenticated = await hasValidAdminSession()
   if (!isAuthenticated) {
     return Response.json({ message: "Unauthorized" }, { status: 401 })
   }

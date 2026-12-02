@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
+import { hasValidAdminSession } from "@/lib/admin-session"
 
 const supabase = createClient(
   process.env.SUPABASE_URL! ,
-  process.env. SUPABASE_SERVICE_ROLE_KEY!
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
 export async function GET() {
@@ -31,6 +32,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await hasValidAdminSession())) {
+    return Response.json({ message: "Unauthorized" }, { status: 401 })
+  }
+
   try {
     const formData = await request.formData()
     const name = formData. get('name') as string
