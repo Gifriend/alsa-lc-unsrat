@@ -247,7 +247,7 @@ export default function MerchandisePage() {
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: Nathania Kembuan"
+                  placeholder="Contoh: "
                   value={formData.buyerName}
                   onChange={(e) =>
                     setFormData({ ...formData, buyerName: e.target.value })

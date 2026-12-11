@@ -24,8 +24,8 @@ export default function DirectorStatement() {
           >
             <div className="relative w-48 sm:w-52 md:w-56 h-64 sm:h-72 md:h-80 rounded-2xl overflow-hidden shadow-md border-2 border-white/80 bg-slate-100 group">
               <Image
-                src="/director_nathania_clean.png"
-                alt="Nathania E. Kembuan - Director of ALSA LC Unsrat"
+                src="/director_niesha_clean.png"
+                alt="Niesha Manossoh - Director of ALSA LC Unsrat"
                 fill
                 sizes="(max-width: 768px) 210px, 240px"
                 className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
@@ -35,7 +35,7 @@ export default function DirectorStatement() {
               {/* Bottom Translucent Caption Box matching mockup */}
               <div className="absolute bottom-0 inset-x-0 p-3 bg-black/60 backdrop-blur-md text-white text-center rounded-b-2xl border-t border-white/10 z-10">
                 <h4 className="font-sans font-bold text-xs sm:text-sm tracking-wide leading-tight">
-                  Nathania E. Kembuan
+                  Niesha Manossoh
                 </h4>
                 <p className="text-[10px] sm:text-[11px] text-gray-200 font-medium leading-tight mt-0.5">
                   Director of ALSA Local Chapter

@@ -57,7 +57,7 @@ export const DEFAULT_BOD_PAGE_CONTENT: BODPageContent = {
   leadershipHistory: [
     {
       term: "2025 - 2026",
-      director: "Nathania E. Kembuan",
+      director: "Niesha Manossoh",
       theme: "Catalyst of Collaboration & Legal Excellence",
       isIncumbent: true,
     },
