@@ -14,8 +14,10 @@ import {
   Briefcase,
   X,
   Filter,
+  Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface Proker {
   id: string;
@@ -48,6 +50,8 @@ export default function ProkerManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [activeDivision, setActiveDivision] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "ongoing" | "archived">("all");
@@ -80,7 +84,7 @@ export default function ProkerManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const method = editingId ? "PUT" : "POST";
@@ -95,11 +99,15 @@ export default function ProkerManagement() {
       if (response.ok) {
         await fetchProker();
         resetForm();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to save program");
       }
     } catch (error) {
       console.error("Failed to save proker:", error);
+      alert("Failed to save program");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -130,11 +138,20 @@ export default function ProkerManagement() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this work program?")) return;
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/proker/${id}`, { method: "DELETE" });
-      if (response.ok) await fetchProker();
+      if (response.ok) {
+        await fetchProker();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete program");
+      }
     } catch (error) {
       console.error("Failed to delete proker:", error);
+      alert("Failed to delete program");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -151,6 +168,7 @@ export default function ProkerManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay isLoading={isSubmitting || Boolean(deletingId)} />
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
@@ -297,10 +315,19 @@ export default function ProkerManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading}
-                className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
               >
-                {isLoading ? "Saving..." : editingId ? "Update Program" : "Save Program"}
+                {isSubmitting && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingId
+                    ? "Update Program"
+                    : "Save Program"}
+                </span>
               </button>
             </div>
           </form>
@@ -446,10 +473,15 @@ export default function ProkerManagement() {
                       </button>
                       <button
                         onClick={() => handleDelete(proker.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        disabled={deletingId === proker.id}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                         title="Delete program"
                       >
-                        <Trash2 size={15} />
+                        {deletingId === proker.id ? (
+                          <Loader2 size={15} className="animate-spin text-rose-600" />
+                        ) : (
+                          <Trash2 size={15} />
+                        )}
                       </button>
                     </div>
                   </div>

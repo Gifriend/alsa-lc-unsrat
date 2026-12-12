@@ -13,9 +13,11 @@ import {
   ImageIcon,
   Search,
   Award,
+  Loader2,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface Achievement {
   id: string;
@@ -31,7 +33,9 @@ export default function AchievementsManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [formData, setFormData] = useState({
@@ -102,7 +106,7 @@ export default function AchievementsManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       let finalImageUrl = formData.imageUrl;
@@ -130,11 +134,15 @@ export default function AchievementsManagement() {
       if (response.ok) {
         await fetchAchievements();
         resetForm();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to save achievement");
       }
     } catch (error) {
       console.error("Failed to save achievement:", error);
+      alert("Failed to save achievement");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
       setIsProcessing(false);
     }
   };
@@ -169,11 +177,20 @@ export default function AchievementsManagement() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this achievement?")) return;
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/achievements/${id}`, { method: "DELETE" });
-      if (response.ok) await fetchAchievements();
+      if (response.ok) {
+        await fetchAchievements();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete achievement");
+      }
     } catch (error) {
       console.error("Failed to delete achievement:", error);
+      alert("Failed to delete achievement");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -185,6 +202,9 @@ export default function AchievementsManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay
+        isLoading={isSubmitting || isProcessing || Boolean(deletingId)}
+      />
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
@@ -358,15 +378,17 @@ export default function AchievementsManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading || isProcessing}
+                disabled={isSubmitting || isProcessing}
                 className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 inline-flex items-center gap-2"
               >
                 {isProcessing ? (
                   <>
-                    <Upload className="animate-spin" size={16} /> Compressing...
+                    <Loader2 className="animate-spin" size={16} /> Compressing...
                   </>
-                ) : isLoading ? (
-                  "Saving..."
+                ) : isSubmitting ? (
+                  <>
+                    <Loader2 className="animate-spin" size={16} /> {editingId ? "Updating..." : "Saving..."}
+                  </>
                 ) : editingId ? (
                   "Update Record"
                 ) : (
@@ -496,10 +518,15 @@ export default function AchievementsManagement() {
                   </button>
                   <button
                     onClick={() => handleDelete(item.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    disabled={deletingId === item.id}
+                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                     title="Delete record"
                   >
-                    <Trash2 size={15} />
+                    {deletingId === item.id ? (
+                      <Loader2 size={15} className="animate-spin text-rose-600" />
+                    ) : (
+                      <Trash2 size={15} />
+                    )}
                   </button>
                 </div>
               </div>

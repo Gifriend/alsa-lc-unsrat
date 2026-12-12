@@ -1,14 +1,8 @@
 import { adminDb } from "@/lib/firebase-admin"
-import { cookies } from "next/headers"
-
-async function checkAuth() {
-  const cookieStore = await cookies()
-  const authToken = cookieStore.get("admin_auth")
-  return authToken?.value === "true"
-}
+import { hasValidAdminSession } from "@/lib/admin-session"
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const isAuthenticated = await checkAuth()
+  const isAuthenticated = await hasValidAdminSession()
   if (!isAuthenticated) {
     return Response.json({ message: "Unauthorized" }, { status: 401 })
   }
@@ -34,7 +28,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const isAuthenticated = await checkAuth()
+  const isAuthenticated = await hasValidAdminSession()
   if (!isAuthenticated) {
     return Response.json({ message: "Unauthorized" }, { status: 401 })
   }

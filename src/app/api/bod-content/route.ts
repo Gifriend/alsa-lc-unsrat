@@ -3,14 +3,9 @@ import {
   DEFAULT_BOD_PAGE_CONTENT,
   type BODPageContent,
 } from "@/lib/bod-content";
-import { cookies } from "next/headers";
+import { hasValidAdminSession } from "@/lib/admin-session";
 
 const SETTINGS_DOCUMENT = "bod_content";
-
-async function isAuthenticated() {
-  const cookieStore = await cookies();
-  return cookieStore.get("admin_auth")?.value === "true";
-}
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -78,7 +73,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  if (!(await isAuthenticated())) {
+  if (!(await hasValidAdminSession())) {
     return Response.json({ message: "Unauthorized" }, { status: 401 });
   }
 

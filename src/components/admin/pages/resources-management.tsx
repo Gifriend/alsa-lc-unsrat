@@ -18,8 +18,10 @@ import {
   Check,
   ShieldCheck,
   BookOpen,
+  Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface ResourceFile {
   id: string;
@@ -54,6 +56,8 @@ export default function ResourcesManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -104,7 +108,7 @@ export default function ResourcesManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const data = new FormData();
@@ -137,7 +141,7 @@ export default function ResourcesManagement() {
       } else {
         if (files.length === 0) {
           alert("Please upload at least one PDF or document file.");
-          setIsLoading(false);
+          setIsSubmitting(false);
           return;
         }
 
@@ -159,7 +163,7 @@ export default function ResourcesManagement() {
       console.error("Failed to save resource:", error);
       setStatusMessage({ type: "error", text: "Network error saving resource" });
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
       setTimeout(() => setStatusMessage(null), 4000);
     }
   };
@@ -188,7 +192,7 @@ export default function ResourcesManagement() {
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this resource and all attached files?")) return;
 
-    setIsLoading(true);
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/resources/${id}`, { method: "DELETE" });
       if (response.ok) {
@@ -201,7 +205,7 @@ export default function ResourcesManagement() {
     } catch (error) {
       console.error("Failed to delete:", error);
     } finally {
-      setIsLoading(false);
+      setDeletingId(null);
     }
   };
 
@@ -239,6 +243,7 @@ export default function ResourcesManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay isLoading={isSubmitting || Boolean(deletingId)} />
       {/* Toast Alert */}
       {statusMessage && (
         <div
@@ -451,10 +456,19 @@ export default function ResourcesManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading}
-                className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
               >
-                {isLoading ? "Saving..." : editingId ? "Update Document" : "Publish Document"}
+                {isSubmitting && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Publishing..."
+                    : editingId
+                    ? "Update Document"
+                    : "Publish Document"}
+                </span>
               </button>
             </div>
           </form>
@@ -607,10 +621,15 @@ export default function ResourcesManagement() {
                   </button>
                   <button
                     onClick={() => handleDelete(resource.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                    disabled={deletingId === resource.id}
+                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors disabled:opacity-50"
                     title="Delete document"
                   >
-                    <Trash2 size={16} />
+                    {deletingId === resource.id ? (
+                      <Loader2 size={16} className="animate-spin text-rose-600" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
                   </button>
                 </div>
               </div>

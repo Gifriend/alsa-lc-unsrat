@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Save, X, Calendar, FileText, CheckCircle2 } from "lucide-react";
+import { Plus, Edit2, Trash2, Save, X, Calendar, FileText, CheckCircle2, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface HistoryItem {
   id: string;
@@ -20,6 +21,8 @@ interface HistoryFormData {
 export default function HistoryManagement() {
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<HistoryFormData>({
@@ -52,6 +55,7 @@ export default function HistoryManagement() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const response = await fetch("/api/history", {
         method: "POST",
@@ -62,10 +66,16 @@ export default function HistoryManagement() {
       if (response.ok) {
         setFormData({ year: "", title: "", description: "" });
         setIsAdding(false);
-        fetchHistory();
+        await fetchHistory();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to add history");
       }
     } catch (error) {
       console.error("Error adding history:", error);
+      alert("Error adding history");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -75,6 +85,7 @@ export default function HistoryManagement() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const response = await fetch(`/api/history/${id}`, {
         method: "PUT",
@@ -85,26 +96,39 @@ export default function HistoryManagement() {
       if (response.ok) {
         setEditingId(null);
         setFormData({ year: "", title: "", description: "" });
-        fetchHistory();
+        await fetchHistory();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to update history");
       }
     } catch (error) {
       console.error("Error updating history:", error);
+      alert("Error updating history");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this history item?")) return;
 
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/history/${id}`, {
         method: "DELETE",
       });
 
       if (response.ok) {
-        fetchHistory();
+        await fetchHistory();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete history");
       }
     } catch (error) {
       console.error("Error deleting history:", error);
+      alert("Error deleting history");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -126,6 +150,7 @@ export default function HistoryManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay isLoading={isSubmitting || Boolean(deletingId)} />
       {/* Top Banner Card */}
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-[0_4px_25px_rgba(22,57,103,0.03)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -214,10 +239,19 @@ export default function HistoryManagement() {
             <div className="flex items-center gap-3 pt-3">
               <button
                 onClick={() => (editingId ? handleUpdate(editingId) : handleAdd())}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
-                <Save size={15} />
-                <span>{editingId ? "Update Milestone" : "Save Milestone"}</span>
+                {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingId
+                    ? "Update Milestone"
+                    : "Save Milestone"}
+                </span>
               </button>
 
               <button
@@ -315,10 +349,15 @@ export default function HistoryManagement() {
                   </button>
                   <button
                     onClick={() => handleDelete(item.id)}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer"
+                    disabled={deletingId === item.id}
+                    className="p-2 text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer disabled:opacity-50"
                     title="Delete"
                   >
-                    <Trash2 size={16} />
+                    {deletingId === item.id ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
                   </button>
                 </div>
               </div>

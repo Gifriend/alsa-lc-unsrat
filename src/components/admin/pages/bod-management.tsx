@@ -2,10 +2,11 @@
 
 import type React from "react";
 import { useState, useEffect } from "react";
-import { Trash2, Edit2, Upload, X, Shield, Plus, Save, User, Calendar } from "lucide-react";
+import { Trash2, Edit2, Upload, X, Shield, Plus, Save, User, Calendar, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BOD_PAGE_CONTENT, type BODAffair } from "@/lib/bod-content";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface BODMember {
   id: string;
@@ -34,6 +35,9 @@ export default function BODManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUpdatingTerm, setIsUpdatingTerm] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     position: "",
@@ -106,7 +110,7 @@ export default function BODManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const method = editingId ? "PUT" : "POST";
@@ -123,16 +127,20 @@ export default function BODManagement() {
         setFormData({ name: "", position: "", image: "", level: 1, order: 0, division: "" });
         setShowForm(false);
         setEditingId(null);
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to save BOD member");
       }
     } catch (error) {
       console.error("Failed to save BOD member:", error);
+      alert("Failed to save BOD member");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleUpdateTerm = async () => {
-    setIsLoading(true);
+    setIsUpdatingTerm(true);
     try {
       const response = await fetch("/api/bod-term", {
         method: "PUT",
@@ -143,11 +151,15 @@ export default function BODManagement() {
       if (response.ok) {
         await fetchBOD();
         alert("Periode kepengurusan berhasil diperbarui!");
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Gagal memperbarui periode kepengurusan.");
       }
     } catch (error) {
       console.error("Failed to update term:", error);
+      alert("Gagal memperbarui periode kepengurusan.");
     } finally {
-      setIsLoading(false);
+      setIsUpdatingTerm(false);
     }
   };
 
@@ -167,18 +179,28 @@ export default function BODManagement() {
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this BOD member?")) return;
 
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/bod/${id}`, { method: "DELETE" });
       if (response.ok) {
         await fetchBOD();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete BOD member");
       }
     } catch (error) {
       console.error("Failed to delete BOD member:", error);
+      alert("Failed to delete BOD member");
+    } finally {
+      setDeletingId(null);
     }
   };
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay
+        isLoading={isSubmitting || isUpdatingTerm || Boolean(deletingId)}
+      />
       {/* Top Banner Card */}
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-[0_4px_25px_rgba(22,57,103,0.03)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -230,10 +252,11 @@ export default function BODManagement() {
           />
           <button
             onClick={handleUpdateTerm}
-            disabled={isLoading}
-            className="px-4 py-2 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white text-xs font-bold transition-all shrink-0 cursor-pointer disabled:opacity-50"
+            disabled={isUpdatingTerm}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white text-xs font-bold transition-all shrink-0 cursor-pointer disabled:opacity-50"
           >
-            Update Term
+            {isUpdatingTerm && <Loader2 size={14} className="animate-spin" />}
+            <span>{isUpdatingTerm ? "Updating..." : "Update Term"}</span>
           </button>
         </div>
       </div>
@@ -381,11 +404,19 @@ export default function BODManagement() {
             <div className="flex items-center gap-3 pt-3">
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isSubmitting}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
-                <Save size={15} />
-                <span>{editingId ? "Update Member" : "Save Member"}</span>
+                {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingId
+                    ? "Update Member"
+                    : "Save Member"}
+                </span>
               </button>
 
               <button
@@ -497,10 +528,15 @@ export default function BODManagement() {
                         </button>
                         <button
                           onClick={() => handleDelete(member.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          disabled={deletingId === member.id}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                           title="Delete"
                         >
-                          <Trash2 size={16} />
+                          {deletingId === member.id ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={16} />
+                          )}
                         </button>
                       </div>
                     </td>

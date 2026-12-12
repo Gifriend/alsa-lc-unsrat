@@ -13,8 +13,10 @@ import {
   X,
   Calendar,
   User,
+  Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface Publication {
   id: string;
@@ -29,6 +31,8 @@ export default function PublicationsManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [formData, setFormData] = useState({
@@ -58,7 +62,7 @@ export default function PublicationsManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const method = editingId ? "PUT" : "POST";
@@ -80,11 +84,15 @@ export default function PublicationsManagement() {
       if (response.ok) {
         await fetchPublications();
         resetForm();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to save publication");
       }
     } catch (error) {
       console.error("Failed to save publication:", error);
+      alert("Failed to save publication");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -108,11 +116,20 @@ export default function PublicationsManagement() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this publication?")) return;
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/publications/${id}`, { method: "DELETE" });
-      if (response.ok) await fetchPublications();
+      if (response.ok) {
+        await fetchPublications();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete publication");
+      }
     } catch (error) {
       console.error("Failed to delete publication:", error);
+      alert("Failed to delete publication");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -124,6 +141,7 @@ export default function PublicationsManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay isLoading={isSubmitting || Boolean(deletingId)} />
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
@@ -256,10 +274,19 @@ export default function PublicationsManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading}
-                className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
               >
-                {isLoading ? "Saving..." : editingId ? "Update Publication" : "Publish Paper"}
+                {isSubmitting && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingId
+                    ? "Update Publication"
+                    : "Publish Paper"}
+                </span>
               </button>
             </div>
           </form>
@@ -366,10 +393,15 @@ export default function PublicationsManagement() {
                 </button>
                 <button
                   onClick={() => handleDelete(item.id)}
-                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                  disabled={deletingId === item.id}
+                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors disabled:opacity-50"
                   title="Delete publication"
                 >
-                  <Trash2 size={16} />
+                  {deletingId === item.id ? (
+                    <Loader2 size={16} className="animate-spin text-rose-600" />
+                  ) : (
+                    <Trash2 size={16} />
+                  )}
                 </button>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { cookies } from "next/headers";
+import { hasValidAdminSession } from "@/lib/admin-session";
 
 interface MemberStats {
   activeMembers: number;
@@ -30,11 +30,10 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("admin_auth");
     const authHeader = request.headers.get("authorization");
+    const isAuthenticated = await hasValidAdminSession();
 
-    if (!authToken?.value && !authHeader?.startsWith("Bearer ")) {
+    if (!isAuthenticated && !authHeader?.startsWith("Bearer ")) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 

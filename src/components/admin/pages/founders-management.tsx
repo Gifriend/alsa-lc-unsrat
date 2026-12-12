@@ -11,8 +11,10 @@ import {
   Crown,
   Calendar,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface Founder {
   id: string;
@@ -26,6 +28,8 @@ export default function FoundersManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [formData, setFormData] = useState({
@@ -60,7 +64,7 @@ export default function FoundersManagement() {
       return;
     }
 
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const method = editingId ? "PUT" : "POST";
@@ -81,8 +85,9 @@ export default function FoundersManagement() {
       }
     } catch (error) {
       console.error("Failed to save founder:", error);
+      alert("Failed to save founder");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -105,11 +110,20 @@ export default function FoundersManagement() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this founder entry?")) return;
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/founders/${id}`, { method: "DELETE" });
-      if (response.ok) await fetchFounders();
+      if (response.ok) {
+        await fetchFounders();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete founder");
+      }
     } catch (error) {
       console.error("Failed to delete founder:", error);
+      alert("Failed to delete founder");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -122,6 +136,7 @@ export default function FoundersManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay isLoading={isSubmitting || Boolean(deletingId)} />
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
@@ -225,10 +240,19 @@ export default function FoundersManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading}
-                className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50"
               >
-                {isLoading ? "Saving..." : editingId ? "Update Founder" : "Save Record"}
+                {isSubmitting && <Loader2 size={15} className="animate-spin" />}
+                <span>
+                  {isSubmitting
+                    ? editingId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingId
+                    ? "Update Founder"
+                    : "Save Record"}
+                </span>
               </button>
             </div>
           </form>
@@ -327,10 +351,15 @@ export default function FoundersManagement() {
                     </button>
                     <button
                       onClick={() => handleDelete(founder.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      disabled={deletingId === founder.id}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                       title="Delete founder"
                     >
-                      <Trash2 size={15} />
+                      {deletingId === founder.id ? (
+                        <Loader2 size={15} className="animate-spin text-rose-600" />
+                      ) : (
+                        <Trash2 size={15} />
+                      )}
                     </button>
                   </div>
                 </div>

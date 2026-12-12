@@ -1,10 +1,7 @@
-import { cookies } from "next/headers"
+import { hasValidAdminSession } from "@/lib/admin-session"
 
 export async function GET() {
-  const cookieStore = await cookies()
-  const authToken = cookieStore.get("admin_auth")
-
-  const authenticated = authToken?.value === "true"
+  const authenticated = await hasValidAdminSession()
 
   return Response.json({ authenticated }, { status: 200 })
 }

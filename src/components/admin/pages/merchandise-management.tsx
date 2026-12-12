@@ -13,9 +13,11 @@ import {
   MessageCircle,
   Tag,
   Search,
+  Loader2,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionLoadingOverlay } from "@/components/admin/action-loading-overlay";
 
 interface Merchandise {
   id: string;
@@ -31,7 +33,9 @@ export default function MerchandiseManagement() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [formData, setFormData] = useState({
@@ -102,7 +106,7 @@ export default function MerchandiseManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       let finalImage = formData.image;
@@ -130,11 +134,15 @@ export default function MerchandiseManagement() {
       if (response.ok) {
         await fetchMerchandise();
         resetForm();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to save merchandise");
       }
     } catch (error) {
       console.error("Failed to save merchandise:", error);
+      alert("Failed to save merchandise");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
       setIsProcessing(false);
     }
   };
@@ -169,11 +177,20 @@ export default function MerchandiseManagement() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this merchandise item?")) return;
+    setDeletingId(id);
     try {
       const response = await fetch(`/api/merchandise/${id}`, { method: "DELETE" });
-      if (response.ok) await fetchMerchandise();
+      if (response.ok) {
+        await fetchMerchandise();
+      } else {
+        const error = await response.json().catch(() => null);
+        alert(error?.message || "Failed to delete merchandise");
+      }
     } catch (error) {
       console.error("Failed to delete merchandise:", error);
+      alert("Failed to delete merchandise");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -185,6 +202,9 @@ export default function MerchandiseManagement() {
 
   return (
     <div className="space-y-6">
+      <ActionLoadingOverlay
+        isLoading={isSubmitting || isProcessing || Boolean(deletingId)}
+      />
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
@@ -375,15 +395,17 @@ export default function MerchandiseManagement() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading || isProcessing}
+                disabled={isSubmitting || isProcessing}
                 className="px-6 py-2.5 rounded-xl bg-[#163967] hover:bg-[#112d52] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 inline-flex items-center gap-2"
               >
                 {isProcessing ? (
                   <>
-                    <Upload className="animate-spin" size={16} /> Compressing...
+                    <Loader2 className="animate-spin" size={16} /> Compressing...
                   </>
-                ) : isLoading ? (
-                  "Saving..."
+                ) : isSubmitting ? (
+                  <>
+                    <Loader2 className="animate-spin" size={16} /> {editingId ? "Updating..." : "Saving..."}
+                  </>
                 ) : editingId ? (
                   "Update Product"
                 ) : (
@@ -508,10 +530,15 @@ export default function MerchandiseManagement() {
                   </button>
                   <button
                     onClick={() => handleDelete(item.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    disabled={deletingId === item.id}
+                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                     title="Delete item"
                   >
-                    <Trash2 size={15} />
+                    {deletingId === item.id ? (
+                      <Loader2 size={15} className="animate-spin text-rose-600" />
+                    ) : (
+                      <Trash2 size={15} />
+                    )}
                   </button>
                 </div>
               </div>
