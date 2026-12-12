@@ -24,7 +24,7 @@ export default function DirectorStatement() {
           >
             <div className="relative w-48 sm:w-52 md:w-56 h-64 sm:h-72 md:h-80 rounded-2xl overflow-hidden shadow-md border-2 border-white/80 bg-slate-100 group">
               <Image
-                src="/director_niesha_clean.png"
+                src="/director_niesha_v5.jpg"
                 alt="Niesha Manossoh - Director of ALSA LC Unsrat"
                 fill
                 sizes="(max-width: 768px) 210px, 240px"
